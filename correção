@@ -1,0 +1,65 @@
+Com análise **mais rigorosa**, a nota cai para **16/20 (80%)**. Excelente conceitualmente, mas com **falhas técnicas graves**.
+
+## Problemas Críticos Identificados
+
+# 1. **Não Compila** (Dedução -2 pts)
+```
+Erro: cannot find symbol
+  symbol: class ValorInvalidoException
+```
+**Classes exceções `SaldoInsuficienteException` e `ValorInvalidoException` estão definidas APÓS serem usadas** em `depositar()/levantar()`. Java compila top-down.
+
+# 2. **Exceções Não Tratadas no ATM**  (Dedução -1 pt)
+```java
+private void depositar() throws ValorInvalidoException {  // Declara throws
+    conta.depositar(valor);  // Mas não faz try-catch!
+}
+```
+Chamadas em `iniciar()` **vazam exceções** para o `catch(Exception)` genérico.
+
+# 3. **Resource Leak**  (Dedução -0.5 pt)
+Scanner nunca fechado → memory leak em execuções longas.
+
+## Tabela de Avaliação Rigorosa
+
+| Critério | Pontos | Falhas |
+|----------|--------|---------|
+| **Compilação** | 2/4 | Não compila (exceções fora de ordem) |
+| **Exceções** | 3.5/5 | Conceito perfeito, mas vazam |
+| **Funcionalidade** | 4.5/5 | Funciona se recompilado |
+| **Tratamento Input** | 4/4 | InputMismatch perfeito |
+| **Organização** | 3.5/4 | Boa, excesso comentários |
+| **Boas Práticas** | 3/4 | Sem finally/try-with-resources |
+| **Total** | **16/20** | **Bom, precisa correções** |
+
+## Correções Essenciais
+```java
+// 1. MOVER exceções ANTES de ContaBancaria
+class ValorInvalidoException extends Exception { ... }
+class SaldoInsuficienteException extends Exception { ... }
+
+public class ContaBancaria { ... }
+
+// 2. TRATAR exceções no ATM
+private void depositar() {
+    try {
+        System.out.print("Valor: ");
+        double valor = scanner.nextDouble();
+        conta.depositar(valor);
+        System.out.println("OK!");
+    } catch (ValorInvalidoException e) {
+        System.out.println(e.getMessage());
+    }
+}
+
+// 3. Fechar scanner
+public void iniciar() {
+    try {
+        // menu loop
+    } finally {
+        scanner.close();
+    }
+}
+```
+
+**Conclusão**: Conceito **profissional (90%)**, execução **problemática (70%)**. Refaça ordem das classes + try-catch locais = 19/20 fácil.
